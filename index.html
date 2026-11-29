@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="3カード練習">
+<title>3カードポーカー練習帳</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#f3f0e8;--fg:#1d1d1b;--card:#fff;--line:#d8d2c4;--sub:#6b665a;--felt:#0f5a3c;--felt2:#0a4430;--gold:#e0b858;--ok:#1f8a4c;--ng:#c0392b;--btn:#2b2a26;--btnfg:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#141412;--fg:#ece8dc;--card:#221f1b;--line:#3b382f;--sub:#9d9884;--btn:#ece8dc;--btnfg:#141412}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px}
+body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+#hd{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(6px + env(safe-area-inset-top)) 12px 6px}
+.r1{display:flex;justify-content:space-between;align-items:baseline}
+.r1 b{font-size:15px}.ver{font-size:11px;color:var(--sub)}
+.r2{display:flex;gap:6px;margin-top:4px}
+.r2>div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px 8px;font-size:11px;color:var(--sub)}
+.r2 b{display:block;font-size:16px;color:var(--fg);font-variant-numeric:tabular-nums}
+#msg{margin-top:5px;min-height:20px;font-size:13px;line-height:1.4}
+#tools{display:flex;gap:6px;padding:8px 12px;overflow-x:auto}
+#tools button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:5px 11px;font-size:12px}
+#tools button.on{background:var(--btn);color:var(--btnfg)}
+.felt{margin:4px 10px;border-radius:22px;background:radial-gradient(ellipse at 50% 30%,var(--felt),var(--felt2));border:3px solid #5c3d1e;padding:12px 8px 14px;color:#f4f1e6;box-shadow:inset 0 0 30px rgba(0,0,0,.35)}
+.hl{font-size:11px;letter-spacing:.08em;text-align:center;opacity:.85;margin-bottom:4px}
+.hand{display:flex;justify-content:center;gap:8px;min-height:84px}
+.hn{text-align:center;font-size:13px;min-height:20px;margin-top:3px;color:var(--gold);font-weight:600}
+.cd{width:58px;height:82px;perspective:600px;position:relative}
+.cd .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s}
+.cd.up .in{transform:rotateY(180deg)}
+.bk,.fr{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.bk{background:repeating-linear-gradient(45deg,#8e1f2b 0 6px,#a62a38 6px 12px);border:3px solid #fff}
+.fr{background:#fff;color:#222;transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #bbb}
+.fr b{font-size:26px;line-height:1}.fr span{font-size:26px;line-height:1}
+.fr.r{color:#c0392b}
+.areas{display:flex;justify-content:center;gap:10px;margin:14px 0 12px}
+.ar{width:96px;text-align:center}
+.circ{width:82px;height:82px;margin:0 auto;border-radius:50%;border:2px dashed rgba(244,241,230,.55);display:flex;align-items:center;justify-content:center;position:relative;background:rgba(0,0,0,.12)}
+.circ.help{border-color:var(--gold);box-shadow:0 0 0 3px rgba(224,184,88,.35)}
+.al{font-size:11px;letter-spacing:.06em;margin-top:5px;font-weight:700}
+.as{font-size:10px;opacity:.8}
+.ch{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:4px dashed rgba(255,255,255,.85);box-shadow:0 2px 4px rgba(0,0,0,.45);font-variant-numeric:tabular-nums}
+.c1{background:#e8e4d8;color:#222}.c5{background:#c0392b;color:#fff}.c25{background:#1f8a4c;color:#fff}.c100{background:#222;color:#fff}
+.ch.pop{animation:pop .25s}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.ghost{opacity:.35}
+.lim{font-size:10px;text-align:center;opacity:.75;margin-top:4px}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+#chips{display:flex;justify-content:center;gap:12px;margin-bottom:8px}
+#chips .ch{width:50px;height:50px;border-width:3px;cursor:pointer;opacity:.55}
+#chips .ch.sel{opacity:1;transform:translateY(-4px);box-shadow:0 0 0 3px var(--gold),0 3px 6px rgba(0,0,0,.4)}
+#acts{display:flex;gap:6px}
+#acts button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 4px;font-size:14px;font-weight:600}
+#acts button.pri{background:var(--btn);color:var(--btnfg);border-color:var(--btn);flex:1.6}
+#acts button.ok{background:var(--ok);color:#fff;border-color:var(--ok);flex:1.6}
+#acts button.ng{background:var(--ng);color:#fff;border-color:var(--ng)}
+#acts button:disabled{opacity:.4}
+.foot{text-align:center;color:var(--sub);font-size:11px;padding:14px 10px}
+.ovl{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom));display:none}
+.ovl.show{display:block}
+.ovl h2{font-size:18px;margin:6px 0 10px}
+.cls{position:sticky;top:0;float:right;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:6px 14px;z-index:2}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:2px 12px}
+summary{padding:10px 0;font-weight:700;cursor:pointer}
+details p,details li{line-height:1.7;font-size:14px}
+table.t{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 10px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--card);border-top:2px solid var(--gold);border-radius:18px 18px 0 0;padding:14px 16px calc(20px + env(safe-area-inset-bottom));max-height:70vh;overflow-y:auto;transform:translateY(105%);transition:transform .25s;box-shadow:0 -6px 24px rgba(0,0,0,.3)}
+.sheet.show{transform:none}
+.sheet h3{margin:0 0 6px;font-size:16px}.sheet p{margin:6px 0;line-height:1.65;font-size:14px}
+#res{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
+#res.show{display:flex}
+.rb{width:min(88vw,360px);background:var(--card);border-radius:20px;padding:18px 16px;text-align:center;border:2px solid var(--gold)}
+.rb .big{font-size:34px;font-weight:800;margin:2px 0 6px}
+.rb .win{color:var(--ok)}.rb .lose{color:var(--ng)}.rb .push{color:var(--sub)}
+.rb table{width:100%;font-size:13px;margin:8px 0;border-collapse:collapse}
+.rb td{padding:3px 2px;border-bottom:1px solid var(--line);text-align:left}.rb td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.rb .st{font-size:12px;margin-top:6px}
+.rb .tap{font-size:11px;color:var(--sub);margin-top:8px}
+.fl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.fl input[type=number]{width:96px;font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);text-align:right}
+.fl select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.fl small{display:block;color:var(--sub);font-size:11px;line-height:1.4;margin-top:2px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;font-weight:600;margin:6px 6px 0 0}
+.qo{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;margin:8px 0;font-size:15px}
+.qo.right{background:#d8f0e0;border-color:var(--ok);color:#12311f}.qo.wrong{background:#f6d9d5;border-color:var(--ng);color:#4a1410}
+canvas{width:100%;height:150px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.note{font-size:12px;color:var(--sub);line-height:1.6}
+</style>
+</head>
+<body>
+<header id="hd">
+  <div class="r1"><b>3カードポーカー練習帳</b><span class="ver" id="verH"></span></div>
+  <div class="r2"><div>持ち金<b id="bk">0</b></div><div>損益<b id="pl">0</b></div><div>卓上<b id="ot">0</b></div></div>
+  <div id="msg"></div>
+</header>
+<div id="tools">
+  <button id="bLang" onclick="toggleLang()">JP</button>
+  <button id="bBeg" onclick="toggleBeg()">初心者モード</button>
+  <button onclick="openGuide()">ガイド</button>
+  <button onclick="openQuiz()">クイズ</button>
+  <button onclick="openStats()">統計</button>
+  <button onclick="openSet()">設定</button>
+</div>
+
+<section class="felt">
+  <div class="hl" id="dLabel">ディーラー DEALER</div>
+  <div class="hand" id="dHand"></div>
+  <div class="hn" id="dName"></div>
+  <div class="areas">
+    <div class="ar"><div class="circ" id="aAnte" onclick="tapArea('ante')"></div><div class="al">ANTE</div><div class="as" id="sAnte">アンティ</div></div>
+    <div class="ar"><div class="circ" id="aPlay" onclick="tapArea('play')"></div><div class="al">PLAY</div><div class="as" id="sPlay">プレイ</div></div>
+    <div class="ar" id="wPP"><div class="circ" id="aPP" onclick="tapArea('pp')"></div><div class="al">PAIR PLUS</div><div class="as" id="sPP">ペアプラス</div></div>
+  </div>
+  <div class="lim" id="lim"></div>
+  <div class="hn" id="pName"></div>
+  <div class="hand" id="pHand"></div>
+  <div class="hl" style="margin-top:4px" id="pLabel">あなた PLAYER</div>
+</section>
+<div class="foot" id="verF"></div>
+
+<nav id="bar">
+  <div id="chips"></div>
+  <div id="acts"></div>
+</nav>
+
+<div class="sheet" id="sheet"></div>
+<div id="res" onclick="closeRes()"><div class="rb" id="rb"></div></div>
+<div class="ovl" id="ov"></div>
+
+<script>
+/* ===== 3カードポーカー練習帳 ===== */
+var VER='0.1.0', VDATE='2026-11-29';
+var SUITS=['♠','♥','♦','♣'];
+var RN={2:'2',3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9',10:'10',11:'J',12:'Q',13:'K',14:'A'};
+var NAMES={jp:['ハイカード','ワンペア','フラッシュ','ストレート','スリーカード','ストレートフラッシュ'],en:['High Card','One Pair','Flush','Straight','Three of a Kind','Straight Flush']};
+var PP_PAY={5:40,4:30,3:6,2:4,1:1};      /* ペアプラス配当 */
+var BONUS_PAY={5:5,4:4,3:1};             /* アンティボーナス配当 */
+var CHIPS=[1,5,25,100];
+
+var DEF={min:5,max:500,start:1000,sound:true,save:true,speed:1,ppOnFold:true,bonusNeedsQ:true,beginner:false,lang:'jp'};
+var set={}; var k;
+for(k in DEF){set[k]=DEF[k];}
+function newSess(){return {bank:set.start,hist:[0],hands:0,net:{ante:0,play:0,bonus:0,pp:0},cats:[0,0,0,0,0,0],stratOK:0,stratN:0,played:0};}
+var sess=newSess();
+
+/* ---- 状態 ---- */
+var phase='bet';           /* bet / dealing / decide / settling / result */
+var bets={ante:0,pp:0}, lastBets={ante:0,pp:0};
+var undoStack=[];
+var chip=5, helpMode=false;
+var deck=[], P=[], D=[], pe=null, de=null;
+
+/* ===== 純粋ロジック ===== */
+function mkDeck(){var d=[],s,r;for(s=0;s<4;s++){for(r=2;r<=14;r++){d.push({r:r,s:s});}}return d;}
+function shuffle(a){var i,j,t;for(i=a.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=a[i];a[i]=a[j];a[j]=t;}return a;}
+/* cat: 0ハイ 1ペア 2フラッシュ 3ストレート 4スリーカード 5ストレートフラッシュ */
+function evalHand(c){
+  var r=[c[0].r,c[1].r,c[2].r].sort(function(a,b){return b-a;});
+  var fl=(c[0].s===c[1].s&&c[1].s===c[2].s);
+  var st=false, top=r[0];
+  if(r[0]-r[1]===1&&r[1]-r[2]===1){st=true;}
+  else if(r[0]===14&&r[1]===3&&r[2]===2){st=true;top=3;}   /* A-2-3 は最弱ストレート */
+  if(st&&fl){return {cat:5,k:[top]};}
+  if(r[0]===r[1]&&r[1]===r[2]){return {cat:4,k:[r[0]]};}
+  if(st){return {cat:3,k:[top]};}
+  if(fl){return {cat:2,k:r};}
+  if(r[0]===r[1]){return {cat:1,k:[r[0],r[2]]};}
+  if(r[1]===r[2]){return {cat:1,k:[r[1],r[0]]};}
+  return {cat:0,k:r};
+}
+function cmpHand(a,b){
+  var i;
+  if(a.cat!==b.cat){return a.cat>b.cat?1:-1;}
+  for(i=0;i<a.k.length;i++){if(a.k[i]!==b.k[i]){return a.k[i]>b.k[i]?1:-1;}}
+  return 0;
+}
+function dealerQ(d){return d.cat>=1||d.k[0]>=12;}   /* Qハイ以上で資格あり */
+/* 基本戦略：Q-6-4 以上ならプレイ */
+function playRec(p){
+  var t=[12,6,4],i;
+  if(p.cat>=1){return true;}
+  for(i=0;i<3;i++){if(p.k[i]>t[i]){return true;}if(p.k[i]<t[i]){return false;}}
+  return true;
+}
+/* 精算：o={ante,pp,played,p,d}, s=設定 */
+function resolve(o,s){
+  var r={ante:0,play:0,bonus:0,pp:0,total:0,outcome:'',dq:false,cmp:0};
+  var ppMult=PP_PAY[o.p.cat]||0;
+  if(o.pp>0){
+    if(!o.played&&!s.ppOnFold){r.pp=-o.pp;}
+    else{r.pp=ppMult>0?o.pp*ppMult:-o.pp;}
+  }
+  if(!o.played){
+    r.ante=-o.ante;r.outcome='fold';
+  }else{
+    r.dq=dealerQ(o.d);
+    var bm=BONUS_PAY[o.p.cat]||0;
+    if(bm>0&&(!s.bonusNeedsQ||r.dq)){r.bonus=o.ante*bm;}
+    if(!r.dq){r.ante=o.ante;r.play=0;r.outcome='nq';}
+    else{
+      r.cmp=cmpHand(o.p,o.d);
+      if(r.cmp>0){r.ante=o.ante;r.play=o.ante;r.outcome='win';}
+      else if(r.cmp<0){r.ante=-o.ante;r.play=-o.ante;r.outcome='lose';}
+      else{r.outcome='push';}
+    }
+  }
+  r.total=r.ante+r.play+r.bonus+r.pp;
+  return r;
+}
+
+/* ===== 表示ヘルパー ===== */
+function $(id){return document.getElementById(id);}
+function fmt(n){return (n>0?'+':n<0?'-':'')+Math.abs(n).toLocaleString();}
+function hname(h){return NAMES[set.lang][h.cat];}
+function cname(c){return RN[c.r]+SUITS[c.s];}
+function say(t,c){var m=$('msg');m.textContent=t||'';m.style.color=c||'';}
+function T(ms){return ms*set.speed;}
+function wagered(){return bets.ante+bets.pp+((phase==='dealing'||phase==='decide'||phase==='settling')&&playAmt?playAmt:0);}
+var playAmt=0, played=false;
+
+/* ===== サウンド ===== */
+var AC=null;
+function tone(f,d,t,v,dl){
+  if(!set.sound){return;}
+  try{
+    if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();}
+    if(AC.state==='suspended'){AC.resume();}
+    var o=AC.createOscillator(),g=AC.createGain(),st=AC.currentTime+(dl||0);
+    o.type=t||'sine';o.frequency.value=f;
+    g.gain.setValueAtTime(v||0.08,st);g.gain.exponentialRampToValueAtTime(0.0001,st+d);
+    o.connect(g);g.connect(AC.destination);o.start(st);o.stop(st+d+0.02);
+  }catch(e){}
+}
+function sChip(){tone(900,0.06,'square',0.05);}
+function sDeal(){tone(300,0.07,'triangle',0.09);}
+function sWin(){tone(660,.14,'sine',.1);tone(880,.14,'sine',.1,.14);tone(1180,.3,'sine',.1,.28);}
+function sLose(){tone(300,.2,'sawtooth',.06);tone(200,.35,'sawtooth',.06,.2);}
+
+/* ===== 保存 ===== */
+function save(){
+  if(!set.save){return;}
+  try{localStorage.setItem('tcpSet',JSON.stringify(set));localStorage.setItem('tcpSess',JSON.stringify(sess));}catch(e){}
+}
+function load(){
+  try{
+    var s=JSON.parse(localStorage.getItem('tcpSet')||'null');
+    if(s){for(var q in DEF){if(s[q]!==undefined){set[q]=s[q];}}}
+    if(set.save){
+      var x=JSON.parse(localStorage.getItem('tcpSess')||'null');
+      if(x&&typeof x.bank==='number'){sess=x;}
+    }else{sess=newSess();}
+  }catch(e){}
+}
+
+/* ===== 描画 ===== */
+function chipClass(a){var c='c1',i;for(i=0;i<CHIPS.length;i++){if(a>=CHIPS[i]){c='c'+CHIPS[i];}}return c;}
+function chipHTML(a,ghost,pop){return '<div class="ch '+chipClass(a)+(ghost?' ghost':'')+(pop?' pop':'')+'">'+a+'</div>';}
+function renderAreas(pop){
+  var ph=(phase!=='bet');
+  $('aAnte').innerHTML=bets.ante>0?chipHTML(bets.ante,false,pop==='ante'):'';
+  var pa=playAmt>0?chipHTML(playAmt,false,true):(bets.ante>0&&(phase==='decide')?chipHTML(bets.ante,true,false):'');
+  $('aPlay').innerHTML=pa;
+  $('aPP').innerHTML=bets.pp>0?chipHTML(bets.pp,false,pop==='pp'):'';
+  $('wPP').style.display=set.beginner?'none':'';
+  var els=['aAnte','aPlay','aPP'],i;
+  for(i=0;i<els.length;i++){$(els[i]).classList.toggle('help',helpMode);}
+  $('lim').textContent='テーブルリミット '+set.min+' 〜 '+set.max+'　／　プレイ＝アンティと同額';
+}
+function renderHead(){
+  $('bk').textContent=sess.bank.toLocaleString();
+  var pl=sess.bank-set.start;
+  $('pl').textContent=fmt(pl);$('pl').style.color=pl>0?'var(--ok)':pl<0?'var(--ng)':'';
+  $('ot').textContent=wagered().toLocaleString();
+  $('verH').textContent='v'+VER+'  '+VDATE;
+  $('verF').textContent='3カードポーカー練習帳 v'+VER+'（'+VDATE+'）／ パラダイスシティ仕様・練習用';
+  $('bLang').textContent=set.lang==='jp'?'JP':'EN';
+  $('bBeg').classList.toggle('on',set.beginner);
+  $('dLabel').textContent=set.lang==='jp'?'ディーラー DEALER':'DEALER';
+  $('pLabel').textContent=set.lang==='jp'?'あなた PLAYER':'PLAYER';
+  $('sAnte').textContent=set.lang==='jp'?'アンティ':'';
+  $('sPlay').textContent=set.lang==='jp'?'プレイ':'';
+  $('sPP').textContent=set.lang==='jp'?'ペアプラス':'';
+}
+function renderChips(){
+  var h='',i;
+  for(i=0;i<CHIPS.length;i++){h+='<div class="ch c'+CHIPS[i]+(chip===CHIPS[i]?' sel':'')+'" onclick="selChip('+CHIPS[i]+')">'+CHIPS[i]+'</div>';}
+  $('chips').innerHTML=h;
+  $('chips').style.display=(phase==='bet')?'flex':'none';
+}
+function renderBar(){
+  var h='';
+  if(phase==='bet'){
+    h='<button onclick="clearBets()">取り下げ</button><button onclick="undo()">戻す</button><button id="bHelp" onclick="toggleHelp()" style="'+(helpMode?'background:var(--gold);color:#222':'')+'">？説明</button><button class="pri" onclick="deal()">配る DEAL</button>';
+  }else if(phase==='decide'){
+    h='<button class="ng" onclick="decide(false)">フォールド</button><button onclick="toggleHelp()" style="'+(helpMode?'background:var(--gold);color:#222':'')+'">？説明</button><button class="ok" onclick="decide(true)">プレイ（'+bets.ante+'）</button>';
+  }else if(phase==='result'){
+    var broke=sess.bank<set.min*2;
+    h='<button onclick="newBet()">賭けを変える</button>'+(broke?'<button class="pri" onclick="refill()">持ち金を戻す</button>':'<button class="pri" onclick="sameBet()">同じ賭けで次へ</button>');
+  }else{
+    h='<button disabled>…</button>';
+  }
+  $('acts').innerHTML=h;
+  renderChips();
+}
+function renderAll(pop){renderAreas(pop);renderHead();renderBar();}
+
+/* ===== 賭け操作 ===== */
+function selChip(c){chip=c;sChip();renderChips();}
+function tapArea(a){
+  if(helpMode){showHelp(a);return;}
+  if(phase!=='bet'){return;}
+  if(a==='play'){say('プレイベットは、カードを見てから「プレイ」を押すと、アンティと同額が出ます。');return;}
+  var cur=bets[a];
+  if(cur+chip>set.max){say('最高額は'+set.max+'です。','var(--ng)');return;}
+  if(bets.ante+bets.pp+chip>sess.bank){say('持ち金が足りません。','var(--ng)');return;}
+  bets[a]=cur+chip;undoStack.push({a:a,amt:chip});
+  sChip();say('');renderAll(a);
+}
+function undo(){
+  if(phase!=='bet'||!undoStack.length){return;}
+  var u=undoStack.pop();bets[u.a]-=u.amt;sChip();renderAll();
+}
+function clearBets(){if(phase!=='bet'){return;}bets={ante:0,pp:0};undoStack=[];sChip();say('');renderAll();}
+function toggleHelp(){helpMode=!helpMode;if(helpMode){say('？説明：知りたい場所（ANTE／PLAY／PAIR PLUS／カード）をタップしてください。');}else{say('');closeSheet();}renderAll();}
+function toggleBeg(){set.beginner=!set.beginner;if(set.beginner&&bets.pp>0&&phase==='bet'){bets.pp=0;undoStack=undoStack.filter(function(u){return u.a!=='pp';});}save();renderAll();}
+function toggleLang(){set.lang=set.lang==='jp'?'en':'jp';save();renderHead();if(pe&&phase!=='bet'){showNames();}}
+function newBet(){phase='bet';resetTable();bets={ante:0,pp:0};undoStack=[];say('賭けてください。');renderAll();}
+function sameBet(){
+  var a=lastBets.ante,p=set.beginner?0:lastBets.pp;
+  if(a<set.min||sess.bank<a*2+p){newBet();say('持ち金が足りないので、賭けを選び直してください。');return;}
+  phase='bet';resetTable();bets={ante:a,pp:p};undoStack=[];deal();
+}
+function refill(){sess.bank=set.start;save();newBet();}
+function resetTable(){
+  $('dHand').innerHTML='';$('pHand').innerHTML='';$('dName').textContent='';$('pName').textContent='';
+  playAmt=0;played=false;pe=null;de=null;
+}
+
+/* ===== ゲーム進行 ===== */
+function cardEl(c,i){
+  var red=(c.s===1||c.s===2);
+  return '<div class="cd" data-i="'+i+'"><div class="in"><div class="bk"></div><div class="fr'+(red?' r':'')+'"><b>'+RN[c.r]+'</b><span>'+SUITS[c.s]+'</span></div></div></div>';
+}
+function flip(boxId,delay,done){
+  var els=$(boxId).querySelectorAll('.cd'),i;
+  for(i=0;i<els.length;i++){
+    (function(el,n){setTimeout(function(){el.classList.add('up');sDeal();},T(delay*n));})(els[i],i);
+  }
+  if(done){setTimeout(done,T(delay*els.length+250));}
+}
+function showNames(){
+  if(pe){$('pName').textContent=hname(pe)+(pe.cat===0?'（'+RN[pe.k[0]]+'ハイ）':'');}
+  if(de&&$('dHand').querySelector('.up')){$('dName').textContent=hname(de)+(de.cat===0?'（'+RN[de.k[0]]+'ハイ）':'');}
+}
+function deal(){
+  if(phase!=='bet'){return;}
+  var a=bets.ante,p=bets.pp;
+  if(p>0&&a===0){say('ペアプラスはアンティと一緒に賭けます（単独は不可）。','var(--ng)');return;}
+  if(a<set.min){say('アンティは最低'+set.min+'です。','var(--ng)');return;}
+  if(p>0&&p<set.min){say('ペアプラスも最低'+set.min+'です。','var(--ng)');return;}
+  if(sess.bank<a*2+p){say('持ち金不足：プレイ用にアンティと同額を残す必要があります。','var(--ng)');return;}
+  lastBets={ante:a,pp:p};
+  deck=shuffle(mkDeck());
+  P=[deck.pop(),deck.pop(),deck.pop()];D=[deck.pop(),deck.pop(),deck.pop()];
+  pe=evalHand(P);de=evalHand(D);
+  phase='dealing';playAmt=0;played=false;
+  $('dHand').innerHTML=D.map(cardEl).join('');
+  $('pHand').innerHTML=P.map(cardEl).join('');
+  $('dName').textContent='';$('pName').textContent='';
+  say('カードを配っています…');
+  tone(250,.05,'triangle',.08);
+  renderAll();
+  setTimeout(function(){
+    flip('pHand',220,function(){
+      showNames();phase='decide';
+      var rec=playRec(pe);
+      if(set.beginner){say('ヒント：基本戦略は「'+(rec?'プレイ':'フォールド')+'」（Q-6-4 以上でプレイ）。');}
+      else{say('プレイ（アンティと同額を追加）かフォールドか選んでください。');}
+      renderAll();
+    });
+  },T(500));
+}
+function decide(play){
+  if(phase!=='decide'){return;}
+  phase='settling';played=play;
+  var rec=playRec(pe);
+  sess.stratN++;if(rec===play){sess.stratOK++;}
+  if(play){playAmt=bets.ante;sChip();}
+  say(play?'プレイ！ ディーラーのカードを開きます。':'フォールド。ディーラーのカードを開きます。');
+  closeSheet();helpMode=false;
+  renderAll('play');
+  setTimeout(function(){
+    flip('dHand',260,function(){showNames();setTimeout(function(){settle(rec);},T(450));});
+  },T(400));
+}
+function settle(rec){
+  var r=resolve({ante:bets.ante,pp:bets.pp,played:played,p:pe,d:de},set);
+  sess.bank+=r.total;sess.hands++;sess.cats[pe.cat]++;
+  sess.net.ante+=r.ante;sess.net.play+=r.play;sess.net.bonus+=r.bonus;sess.net.pp+=r.pp;
+  if(played){sess.played++;}
+  sess.hist.push((sess.hist[sess.hist.length-1]||0)+r.total);
+  if(sess.hist.length>400){sess.hist=sess.hist.slice(sess.hist.length-400);}
+  save();
+  phase='result';
+  showResult(r,rec);
+  if(r.total>0){sWin();}else if(r.total<0){sLose();}else{tone(500,.15,'sine',.06);}
+  renderAll();
+  say(sess.bank<set.min*2?'持ち金が足りなくなりました。「持ち金を戻す」で再開できます。':'次のハンドへ進めます。');
+}
+function showResult(r,rec){
+  var big=r.total>0?'win':r.total<0?'lose':'push';
+  var title=r.total>0?'WIN '+fmt(r.total):r.total<0?'LOSE '+fmt(r.total):'PUSH ±0';
+  var why={fold:'フォールド（アンティ没収）',nq:'ディーラーがノークオリファイ（Qハイ未満）',win:'あなたの勝ち',lose:'ディーラーの勝ち',push:'同じ強さでプッシュ'}[r.outcome];
+  var h='<div class="big '+big+'">'+title+'</div><div>'+why+'</div>';
+  h+='<div class="note">あなた：'+hname(pe)+'　／　ディーラー：'+hname(de)+'</div><table>';
+  h+='<tr><td>アンティ</td><td>'+fmt(r.ante)+'</td></tr>';
+  if(played){h+='<tr><td>プレイ'+(r.outcome==='nq'?'（返却）':'')+'</td><td>'+fmt(r.play)+'</td></tr>';}
+  if(r.bonus){h+='<tr><td>アンティボーナス（'+hname(pe)+'）</td><td>'+fmt(r.bonus)+'</td></tr>';}
+  else if(played&&BONUS_PAY[pe.cat]&&set.bonusNeedsQ&&!r.dq){h+='<tr><td>アンティボーナス（ディーラー資格なし）</td><td>0</td></tr>';}
+  if(bets.pp>0){h+='<tr><td>ペアプラス</td><td>'+fmt(r.pp)+'</td></tr>';}
+  h+='</table>';
+  h+='<div class="st">基本戦略：'+(rec?'プレイ':'フォールド')+'　→　'+(rec===played?'<b style="color:var(--ok)">一致 ✓</b>':'<b style="color:var(--ng)">不一致</b>（Q-6-4 以上でプレイ）')+'</div>';
+  h+='<div class="tap">タップで閉じる</div>';
+  $('rb').innerHTML=h;$('res').classList.add('show');
+}
+function closeRes(){$('res').classList.remove('show');}
+
+/* ===== ？説明 ===== */
+var HELP={
+ ante:['ANTE（アンティ）','ゲームに参加するための基本の賭け金です。最初に賭け、そのあとにカード3枚を見ます。','・勝てば1:1（賭け金と同額）が配当。<br>・フォールドすると没収。<br>・ディーラーが資格を満たさない（Qハイ未満）ときは、アンティだけ1:1で払われます。<br>・ストレート1:1、スリーカード4:1、ストレートフラッシュ5:1の「アンティボーナス」は、アンティに対して払われます（パラダイスシティの案内では、ディーラーが資格を満たしたときに、勝敗に関係なく支払い）。','控除率の目安（アンティに対して、基本戦略で）：ボーナスを常に払う標準ルールで約3.4%、ディーラーが資格ありのときだけ払うルールだと約4.9%。'],
+ play:['PLAY（プレイ）','カードを見て「続ける」と決めたときに、アンティと同額を追加する賭けです。','・プレイは必ず、アンティと同額。<br>・ディーラーが資格あり：勝てば1:1、負ければアンティと一緒に没収、同じ強さならプッシュ。<br>・ディーラーが資格なし：プレイは返却されます。<br>・実際の卓では、プレイ用のチップをPLAYエリアのカードの上（またはエリア）に置きます。','基本戦略：Q-6-4 以上ならプレイ、未満ならフォールド。'],
+ pp:['PAIR PLUS（ペアプラス）','ディーラーの手とは関係なく、自分の3枚が「ワンペア以上」になるかに賭けるオプションです。','・アンティと同時に賭けます（単独では不可）。<br>・ストレートフラッシュ40:1、スリーカード30:1、ストレート6:1、フラッシュ4:1、ワンペア1:1。<br>・ワンペア以上になる確率は約25.6%。<br>・勝敗には関係なく払われます。','控除率：約2.3%（この配当表の場合）。アンティ＋プレイとは別の勝負です。'],
+ dealer:['ディーラーの手','ディーラーは「Qハイ以上」で資格を満たします。','・Qハイ未満（Jハイ以下）のときは、自動的に降り、アンティが1:1で払われます（プレイは返却）。<br>・資格ありのとき、あなたの手と比べます。','ディーラーはあなたがプレイ／フォールドを決めたあとに開きます。'],
+ player:['あなたの手','3枚の強さは、強い順に：ストレートフラッシュ、スリーカード、ストレート、フラッシュ、ワンペア、ハイカード。','・3枚では、ストレートの方がフラッシュより強い（出にくい）。<br>・A-K-Q が最強のストレート、A-2-3 が最弱のストレート。<br>・ペア同士は、高いペア→残り1枚の順で比べます。','出現率：SF 0.22%／スリーカード 0.24%／ストレート 3.26%／フラッシュ 4.96%／ワンペア 16.94%／ハイカード 74.39%']
+};
+function showHelp(a){
+  var h=HELP[a];if(!h){return;}
+  $('sheet').innerHTML='<h3>'+h[0]+'</h3><p>'+h[1]+'</p><p>'+h[2]+'</p><p class="note">'+h[3]+'</p><button class="btn" onclick="closeSheet()">閉じる</button>';
+  $('sheet').classList.add('show');
+}
+function closeSheet(){$('sheet').classList.remove('show');}
+
+/* ===== オーバーレイ ===== */
+function openOv(html){$('ov').innerHTML='<button class="cls" onclick="closeOv()">閉じる</button>'+html;$('ov').classList.add('show');$('ov').scrollTop=0;}
+function closeOv(){$('ov').classList.remove('show');}
+
+function openGuide(){
+  var h='<h2>ガイド</h2><p class="note">パラダイスシティ（韓国・仁川）の公式ゲームガイドの内容をもとにしています。最低額・最高額は卓ごとに違うため、このアプリでは設定で変えられます。</p>';
+  h+='<details open><summary>1. ゲームの概要</summary><p>プレイヤーとディーラーが3枚ずつ受け取り、強い手の方が勝ちます。賭けは「アンティ」「プレイ」「ペアプラス（任意）」の3種類です。</p></details>';
+  h+='<details><summary>2. 進め方（実際のカジノの流れ）</summary><ol><li>ディーラーがシャッフルしている間に、ベットを促します。</li><li>ANTE エリアにチップを置きます（ペアプラスもするなら PAIR PLUS にも）。「ノーモアベット」でベット終了。</li><li>全員に3枚、ディーラーにも3枚が伏せて配られます。</li><li>自分のカードだけを見て、<b>フォールド</b>か<b>プレイ</b>かを決めます。他のお客さんと手の情報を話してはいけません。</li><li>フォールド：カードをディーラー側に押し出し、アンティが回収されます。プレイ：アンティと同額を PLAY エリアに置きます。</li><li>ディーラーが自分のカードを開き、精算されます。</li></ol></details>';
+  h+='<details><summary>3. 手の強さ</summary><table class="t"><tr><th>強さ</th><th>手</th><th class="n">出現率</th></tr><tr><td>1</td><td>ストレートフラッシュ</td><td class="n">0.22%</td></tr><tr><td>2</td><td>スリーカード</td><td class="n">0.24%</td></tr><tr><td>3</td><td>ストレート</td><td class="n">3.26%</td></tr><tr><td>4</td><td>フラッシュ</td><td class="n">4.96%</td></tr><tr><td>5</td><td>ワンペア</td><td class="n">16.94%</td></tr><tr><td>6</td><td>ハイカード</td><td class="n">74.39%</td></tr></table><p>3枚ポーカーでは、ストレートがフラッシュより強いのが特徴です。A は、A-K-Q では最高、A-2-3 では最低として使えます。A-K-Q ＞ 3-2-A。同じ手同士は、ペアなら高いペア→残りの1枚、ハイカードなら高い順に比べ、全部同じならプッシュ（引き分け）です。</p></details>';
+  h+='<details><summary>4. ディーラーの資格（クオリファイ）</summary><p>ディーラーは、<b>Qハイ以上</b>の手で資格を満たします。Jハイ以下のときは資格なし。自動的に降り、プレイしているお客さんには手の比較なしで、<b>アンティが1:1で払われ、プレイは返却</b>されます。</p></details>';
+  h+='<details><summary>5. 配当表</summary><p><b>アンティボーナス</b>（ディーラーが資格を満たしたとき、勝敗に関係なく）</p><table class="t"><tr><th>手</th><th class="n">配当</th></tr><tr><td>ストレート</td><td class="n">1:1</td></tr><tr><td>スリーカード</td><td class="n">4:1</td></tr><tr><td>ストレートフラッシュ</td><td class="n">5:1</td></tr></table><p><b>ペアプラス</b>（ディーラーの手に関係なく）</p><table class="t"><tr><th>手</th><th class="n">配当</th></tr><tr><td>ストレートフラッシュ</td><td class="n">40:1</td></tr><tr><td>スリーカード</td><td class="n">30:1</td></tr><tr><td>ストレート</td><td class="n">6:1</td></tr><tr><td>フラッシュ</td><td class="n">4:1</td></tr><tr><td>ワンペア</td><td class="n">1:1</td></tr></table><p class="note">プログレッシブ・ジャックポット（スリーカード以上で当たる別賭け）は、卓によって設置されます。このアプリでは対象外です。</p></details>';
+  h+='<details><summary>6. 基本戦略</summary><p>プレイ／フォールドの境目は、<b>Q-6-4</b>です。</p><ul><li>ワンペア以上 → 必ずプレイ</li><li>ハイカードで、Q-6-4 以上 → プレイ（例：K-3-2、Q-7-2、Q-6-4）</li><li>Q-6-3 以下、J ハイ以下 → フォールド</li></ul><p>この戦略での控除率は、アンティに対して約3.4%（アンティボーナスを常に払う標準ルール）です。案内どおり「ディーラーが資格ありのときだけ」払うルールだと、約4.9%になります（シミュレーションによる概算）。ペアプラスは別勝負で、約2.3%です。どの賭け方でも、必ず勝てる方法はありません。賭け方を変えても（マーチンゲールなども）、期待値は変わりません。</p></details>';
+  h+='<details><summary>7. ペアプラスについて</summary><p>パラダイスシティでは、ペアプラスだけを賭けることは認められません。アンティと一緒に賭けます。ワンペア以上が来る確率は約25.6%で、約4回に1回です。</p></details>';
+  h+='<details><summary>8. マナーと注意</summary><ul><li>カードは片手で持ち、他のお客さんに見せません。</li><li>手の内容を、他のお客さんに話しません。</li><li>「ノーモアベット」のあとは、チップに触れません。</li><li>最低額・最高額は、卓の表示で確認します。</li><li>遊びは、無理のない範囲で。</li></ul></details>';
+  h+='<details><summary>9. アプリの使い方</summary><ul><li>下のチップを選び、ANTE（と PAIR PLUS）をタップして賭けます。</li><li>「配る」でカードが配られます。「プレイ」か「フォールド」を選びます。</li><li>「？説明」を押してから、場所をタップすると説明が出ます。</li><li>「初心者モード」：ペアプラスを隠し、基本戦略のヒントを出します。</li><li>「JP／EN」：手の名前の表記を切り替えます。</li><li>設定で、最低額・最高額、開始の持ち金、サウンド、規則の細かい違いを変えられます。</li></ul><p class="note">これはテスト版（v'+VER+'）です。練習用で、実際のお金は動きません。</p></details>';
+  openOv(h);
+}
+
+/* --- 設定 --- */
+function row(label,sub,ctl){return '<div class="fl"><div>'+label+(sub?'<small>'+sub+'</small>':'')+'</div>'+ctl+'</div>';}
+function chk(id,v){return '<input type="checkbox" id="'+id+'" '+(v?'checked':'')+' onchange="applySet()" style="width:22px;height:22px">';}
+function openSet(){
+  var h='<h2>設定</h2>';
+  h+=row('最低額','アンティ・ペアプラスの最低','<input type="number" id="sMin" value="'+set.min+'" onchange="applySet()">');
+  h+=row('最高額','各ベットの最高','<input type="number" id="sMax" value="'+set.max+'" onchange="applySet()">');
+  h+=row('開始時の持ち金','「持ち金リセット」で反映','<input type="number" id="sStart" value="'+set.start+'" onchange="applySet()">');
+  h+=row('サウンド','',chk('sSnd',set.sound));
+  h+=row('自動保存（続きから再開）','オフにすると、保存しません',chk('sSave',set.save));
+  h+=row('動きの速さ','','<select id="sSpd" onchange="applySet()"><option value="0.5"'+(set.speed===0.5?' selected':'')+'>速い</option><option value="1"'+(set.speed===1?' selected':'')+'>ふつう</option><option value="1.6"'+(set.speed===1.6?' selected':'')+'>ゆっくり</option></select>');
+  h+=row('フォールドでもペアプラスを精算','ペアプラスは手札だけで決まるので、払う設定が標準です',chk('sPPF',set.ppOnFold));
+  h+=row('アンティボーナスは、ディーラーが資格ありのときだけ','パラダイスシティの案内の記載どおり。オフにすると、常に支払います',chk('sBQ',set.bonusNeedsQ));
+  h+='<p><button class="btn" onclick="resetBank()">持ち金リセット</button><button class="btn" onclick="resetAll()">統計も全部リセット</button></p>';
+  h+='<p class="note">バージョン '+VER+'（'+VDATE+'）</p>';
+  openOv(h);
+}
+function applySet(){
+  var mn=parseInt($('sMin').value,10),mx=parseInt($('sMax').value,10),st=parseInt($('sStart').value,10);
+  if(mn>0){set.min=mn;}if(mx>0){set.max=mx;}if(set.max<set.min){set.max=set.min;}if(st>0){set.start=st;}
+  set.sound=$('sSnd').checked;set.save=$('sSave').checked;set.speed=parseFloat($('sSpd').value);
+  set.ppOnFold=$('sPPF').checked;set.bonusNeedsQ=$('sBQ').checked;
+  save();renderAll();
+}
+function resetBank(){if(phase!=='bet'&&phase!=='result'){return;}sess.bank=set.start;save();newBet();closeOv();}
+function resetAll(){if(phase!=='bet'&&phase!=='result'){return;}sess=newSess();save();newBet();closeOv();}
+
+/* --- 統計 --- */
+function openStats(){
+  var n=sess.net,tot=n.ante+n.play+n.bonus+n.pp,i;
+  var h='<h2>統計</h2><canvas id="cv" width="640" height="300"></canvas>';
+  h+='<table class="t"><tr><th>賭けの種類ごとの損益</th><th class="n">合計</th></tr><tr><td>アンティ</td><td class="n">'+fmt(n.ante)+'</td></tr><tr><td>プレイ</td><td class="n">'+fmt(n.play)+'</td></tr><tr><td>アンティボーナス</td><td class="n">'+fmt(n.bonus)+'</td></tr><tr><td>ペアプラス</td><td class="n">'+fmt(n.pp)+'</td></tr><tr><td><b>合計</b></td><td class="n"><b>'+fmt(tot)+'</b></td></tr></table>';
+  h+='<table class="t"><tr><th>手札の出現</th><th class="n">回数</th><th class="n">割合</th></tr>';
+  for(i=5;i>=0;i--){h+='<tr><td>'+NAMES.jp[i]+'</td><td class="n">'+sess.cats[i]+'</td><td class="n">'+(sess.hands?(sess.cats[i]/sess.hands*100).toFixed(1):'0.0')+'%</td></tr>';}
+  h+='</table>';
+  h+='<p>ハンド数：'+sess.hands+'　／　プレイ回数：'+sess.played+'<br>基本戦略との一致：'+sess.stratOK+' / '+sess.stratN+(sess.stratN?'（'+(sess.stratOK/sess.stratN*100).toFixed(0)+'%）':'')+'</p>';
+  openOv(h);
+  drawChart();
+}
+function drawChart(){
+  var cv=$('cv');if(!cv){return;}
+  var c=cv.getContext('2d'),w=cv.width,hh=cv.height,H=sess.hist,i;
+  var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;
+  var fg=dark?'#ece8dc':'#1d1d1b',gd=dark?'#3b382f':'#d8d2c4';
+  c.clearRect(0,0,w,hh);
+  var mn=Math.min.apply(null,H.concat([0])),mx=Math.max.apply(null,H.concat([0]));
+  if(mx===mn){mx=mn+1;}
+  var pad=28;
+  function X(i){return pad+(w-pad-8)*(H.length>1?i/(H.length-1):0);}
+  function Y(v){return 14+(hh-34)*(1-(v-mn)/(mx-mn));}
+  c.strokeStyle=gd;c.lineWidth=1;c.beginPath();c.moveTo(pad,Y(0));c.lineTo(w-8,Y(0));c.stroke();
+  c.fillStyle=fg;c.font='20px sans-serif';c.fillText('0',4,Y(0)+6);
+  c.fillText(String(mx),4,22);c.fillText(String(mn),4,hh-6);
+  c.strokeStyle='#1f8a4c';c.lineWidth=3;c.beginPath();
+  for(i=0;i<H.length;i++){if(i===0){c.moveTo(X(i),Y(H[i]));}else{c.lineTo(X(i),Y(H[i]));}}
+  c.stroke();
+}
+
+/* --- クイズ --- */
+var QPOOL=[
+ {q:'ペアプラスで、ストレートの配当は？',a:'6:1',w:['5:1','4:1','8:1'],e:'ペアプラスは SF 40:1／スリーカード 30:1／ストレート 6:1／フラッシュ 4:1／ワンペア 1:1 です。'},
+ {q:'ディーラーが資格を満たす最低のハンドは？',a:'Qハイ',w:['Jハイ','Kハイ','ワンペア'],e:'Qハイ以上で資格あり。Jハイ以下は資格なしです。'},
+ {q:'基本戦略で「フォールド」するのは次のうちどれ？',a:'Q-6-3',w:['Q-6-4','K-3-2','7-7-2'],e:'境目は Q-6-4。Q-6-4 は最低ライン、K-3-2 は Q より高く、7-7-2 はペアなのでプレイです。'},
+ {q:'3枚のポーカーで、強いのはどっち？',a:'ストレート',w:['フラッシュ','同じ強さ','場合による'],e:'3枚ではストレートの方が出にくいため、フラッシュより強くなります。'},
+ {q:'最も弱いストレートは？',a:'A-2-3',w:['2-3-4','3-4-5','A-K-Q'],e:'A は A-2-3 では1として使え、これが最弱。A-K-Q が最強のストレートです。'},
+ {q:'アンティボーナスで、スリーカードの配当は？',a:'4:1',w:['5:1','1:1','30:1'],e:'アンティボーナスは、ストレート1:1、スリーカード4:1、SF 5:1 です。'},
+ {q:'ディーラーが資格を満たさなかったとき、プレイしていたお客さんは？',a:'アンティ1:1払い、プレイは返却',w:['アンティもプレイも没収','アンティもプレイも1:1払い','アンティだけ返却'],e:'手の比較なしで、アンティが1:1で払われ、プレイは返却されます。'},
+ {q:'プレイベットの金額は？',a:'アンティと同額',w:['アンティの2倍まで','自由','アンティの半額'],e:'プレイは必ずアンティと同額です。'},
+ {q:'パラダイスシティで、ペアプラスだけを賭けることは？',a:'できない（アンティと一緒に）',w:['できる','最高額だけできる','ディーラーに頼めばできる'],e:'ペアプラスは、アンティと同時に賭けます。単独では認められません。'},
+ {q:'フォールドしたとき、アンティは？',a:'没収される',w:['返ってくる','半分返ってくる','ディーラー次第'],e:'フォールドすると、アンティを失います。'},
+ {q:'ディーラーと同じ強さの手（全く同じランク）だと？',a:'プッシュ（引き分け）',w:['ディーラーの勝ち','プレイヤーの勝ち','やり直し'],e:'ペアなら残りの1枚まで、全て同じなら引き分けです。'},
+ {q:'ワンペア以上が配られる確率は、およそ？',a:'約26%',w:['約10%','約40%','約50%'],e:'ワンペア以上は 5,660通り／22,100通り ≒ 25.6%。約4回に1回です。'},
+ {q:'ペアプラスの最高配当は？',a:'40:1（ストレートフラッシュ）',w:['100:1','30:1（スリーカード）','50:1'],e:'この卓の表では、SF 40:1 が最高です。'},
+ {q:'ペアプラスは、ディーラーの手と関係ある？',a:'関係ない',w:['ディーラーに勝たないと払われない','ディーラーが資格を満たしたときだけ','フォールドしたら関係する'],e:'ペアプラスは、自分の3枚だけで決まる賭けです。'}
+];
+var quiz=null;
+function openQuiz(){
+  var pool=shuffle(QPOOL.slice()).slice(0,10);
+  quiz={list:pool.map(function(x){return {q:x.q,a:x.a,e:x.e,o:shuffle([x.a].concat(x.w))};}),i:0,ok:0,done:false};
+  renderQuiz();
+}
+function renderQuiz(){
+  var q=quiz.list[quiz.i],h='<h2>クイズ '+(quiz.i+1)+' / '+quiz.list.length+'</h2><p><b>'+q.q+'</b></p>',j;
+  for(j=0;j<q.o.length;j++){h+='<button class="qo" onclick="ansQuiz('+j+')">'+q.o[j]+'</button>';}
+  h+='<div id="qe"></div>';
+  openQuiz_show(h);
+}
+function openQuiz_show(h){$('ov').innerHTML='<button class="cls" onclick="closeOv()">閉じる</button>'+h;$('ov').classList.add('show');}
+function ansQuiz(j){
+  if(quiz.done){return;}quiz.done=true;
+  var q=quiz.list[quiz.i],btns=$('ov').querySelectorAll('.qo'),i;
+  for(i=0;i<btns.length;i++){if(q.o[i]===q.a){btns[i].classList.add('right');}else if(i===j){btns[i].classList.add('wrong');}}
+  var good=(q.o[j]===q.a);if(good){quiz.ok++;}
+  var last=(quiz.i===quiz.list.length-1);
+  $('qe').innerHTML='<p><b style="color:'+(good?'var(--ok)':'var(--ng)')+'">'+(good?'正解！':'おしい！')+'</b> '+q.e+'</p><button class="btn" onclick="nextQuiz()">'+(last?'結果を見る':'次へ')+'</button>';
+}
+function nextQuiz(){
+  quiz.done=false;quiz.i++;
+  if(quiz.i>=quiz.list.length){
+    openQuiz_show('<h2>結果</h2><p style="font-size:28px"><b>'+quiz.ok+' / '+quiz.list.length+'</b></p><p>'+(quiz.ok>=9?'ばっちりです！':quiz.ok>=6?'あと少し。ガイドで確認してみましょう。':'ガイドを読んで、もう一度どうぞ。')+'</p><button class="btn" onclick="openQuiz()">もう一度</button><button class="btn" onclick="openGuide()">ガイドを見る</button>');
+    return;
+  }
+  renderQuiz();
+}
+
+/* ===== 起動 ===== */
+/* カードのタップで説明 */
+document.addEventListener('click',function(e){
+  if(!helpMode){return;}
+  var t=e.target;
+  if(t.closest&&t.closest('#dHand')){showHelp('dealer');}
+  else if(t.closest&&t.closest('#pHand')){showHelp('player');}
+});
+function init(){
+  load();
+  if(set.beginner===undefined){set.beginner=false;}
+  renderAll();
+  say('賭けてください。ANTE をタップするとチップが置かれます。');
+}
+init();
+</script>
+</body>
+</html>
